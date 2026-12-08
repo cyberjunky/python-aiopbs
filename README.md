@@ -20,7 +20,7 @@ it back. It needs no `proxmox-backup-client` binary, so it runs anywhere Python 
   unchanged member (an add-on's archive in a Home Assistant backup, say) gives the same chunks, even when a
   member before it changed size.
 - **Every chunk is checked on the way back:** its SHA-256, and the index against the manifest.
-- Plus the REST calls you need around it: version, datastores, namespaces, datastore usage, list, read and
+- Plus the REST calls you need around it: version, datastores, namespaces, the token's privileges, datastore usage, list, read and
   forget snapshots.
 
 ## Installation

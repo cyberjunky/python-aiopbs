@@ -223,6 +223,11 @@ class PBSClient:
         """The server's version; also a cheap check that the token works."""
         return await self._json("GET", "/version")
 
+    async def privileges(self, path: str) -> set[str]:
+        """The privileges the token has on an ACL path, such as '/datastore/backups'."""
+        data = await self._json("GET", "/access/permissions", {"path": path}) or {}
+        return {name for name, value in (data.get(path) or {}).items() if value}
+
     async def datastores(self) -> list[dict[str, Any]]:
         """The datastores the token may use, each with at least 'store'."""
         return await self._json("GET", "/admin/datastore") or []

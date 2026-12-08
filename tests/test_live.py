@@ -108,3 +108,8 @@ async def test_wrong_secret(client: PBSClient) -> None:
         await client.version()
     with pytest.raises(PBSAuthenticationError):
         await client.start_backup(os.environ["PBS_STORE"], SnapshotRef("host", "aiopbs-test", int(time.time())))
+
+
+async def test_privileges(client: PBSClient) -> None:
+    privileges = await client.privileges(f"/datastore/{os.environ['PBS_STORE']}")
+    assert {"Datastore.Backup", "Datastore.Prune"} <= privileges

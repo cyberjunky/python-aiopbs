@@ -37,6 +37,8 @@ MAX_WINDOW = 2**31 - 1
 MAX_FRAME = 4 * 1024 * 1024
 READ_SIZE = 256 * 1024
 UPGRADE_TIMEOUT = 30.0
+# One request (a chunk of up to 16 MiB) may take this long; a server that stops answering fails the backup
+REQUEST_TIMEOUT = 300.0
 
 
 def error_for_status(status: int, message: str) -> PBSError:
@@ -215,11 +217,14 @@ class H2Connection:
         stream = _Stream(done=asyncio.get_running_loop().create_future())
         self._streams[stream_id] = stream
         try:
-            self._conn.send_headers(stream_id, headers, end_stream=body is None)
-            await self._flush()
-            if body is not None:
-                await self._send_body(stream_id, body)
-            await stream.done
+            async with asyncio.timeout(REQUEST_TIMEOUT):
+                self._conn.send_headers(stream_id, headers, end_stream=body is None)
+                await self._flush()
+                if body is not None:
+                    await self._send_body(stream_id, body)
+                await stream.done
+        except TimeoutError as err:
+            raise PBSConnectionError(f"the server did not answer {method} {path} in time") from err
         finally:
             self._streams.pop(stream_id, None)
         if not 200 <= stream.status < 300:
